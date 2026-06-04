@@ -1,20 +1,52 @@
-/.phpunit.cache
+# Dependencies
+/vendor
 /node_modules
+
+# Build artifacts
 /public/build
 /public/hot
 /public/storage
+/storage/app/public
+/storage/app/private
+/coverage
+
+# Laravel runtime/cache/secrets
 /storage/*.key
-/vendor
+/bootstrap/cache/*.php
+!/bootstrap/cache/.gitignore
+/storage/debugbar
+/storage/logs/*.log
+
+# Environment files
 .env
-.env.backup
-.env.production
-.phpactor.json
+.env.*
+!.env.example
+
+# Testing/cache
+/.phpunit.cache
 .phpunit.result.cache
-Homestead.json
-Homestead.yaml
-auth.json
-npm-debug.log
-yarn-error.log
+/phpunit.cache
+/database/*.sqlite
+/database/*.sqlite-*
+
+# Local tooling and IDE
+.phpactor.json
 /.fleet
 /.idea
 /.vscode
+.phpstorm.meta.php
+_ide_helper.php
+_ide_helper_models.php
+
+# Local machine/project files
+Homestead.json
+Homestead.yaml
+auth.json
+/postman/*environment*.json
+!/postman/*environment.example.json
+.DS_Store
+Thumbs.db
+npm-debug.log
+yarn-debug.log
+yarn-error.log
+pnpm-debug.log

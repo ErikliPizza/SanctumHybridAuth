@@ -13,7 +13,10 @@ class PermissionResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'description' => $this->description,
-            'guard_name' => $this->guard_name,
+            'action' => $this->action,
+            'role_id' => $this->role_id,
+            'role' => RoleResource::make($this->whenLoaded('role')),
+            'users' => UserResource::collection($this->whenLoaded('users')),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

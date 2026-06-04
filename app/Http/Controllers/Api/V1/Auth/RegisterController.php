@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Controllers\Api\V1\Auth;
 
+use App\Enums\AccountStatus;
 use App\Helpers\NameGenerator;
 use App\Http\Controllers\Controller;
 use App\Models\RegistrationVerification;
@@ -11,7 +12,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Response;
 class RegisterController extends Controller
 {
-    private const PRE_REGISTER_CODE_MESSAGE = 'Your verification code to register is: ';
+    private const string PRE_REGISTER_CODE_MESSAGE = 'Your verification code to register is: ';
 
     public function preRegister(Request $request)
     {
@@ -49,7 +50,6 @@ class RegisterController extends Controller
             'code' => ['required', 'digits:6'],
         ]);
 
-        // Get the contact (either phone or email)
         $email = $request->input('email');
 
         // Check if the verification entry exists and is not expired
@@ -65,8 +65,8 @@ class RegisterController extends Controller
         User::create([
             'name' => NameGenerator::Funny(),
             'email' => $request->input('email'),
-            'password' => bcrypt($request->input('password')), // Encrypt the password
-            'email_verified_at' => now(),
+            'password' => bcrypt($request->input('password')),
+            'status' => AccountStatus::ACTIVE,
         ]);
 
         // Optionally, delete the verification record after successful registration

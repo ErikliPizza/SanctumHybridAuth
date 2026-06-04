@@ -3,50 +3,62 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Profile\UpdateRequest;
+use App\Http\Requests\Profile\UpdateProfileRequest;
 use App\Http\Resources\ProfileResource;
+use App\Models\User;
 use App\Services\ProfileService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Response;
 
 class ProfileController extends Controller
 {
-    /**
-     * Create a new controller instance.
-     */
     public function __construct(
         protected ProfileService $profileService
-    ) {
-    }
+    ) {}
 
-    /**
-     * Display the authenticated user's profile.
-     *
-     * @return JsonResponse
-     */
-    public function show(): JsonResponse
+    public function show(Request $request): JsonResponse
     {
-        return Response::ok(['profile' => ProfileResource::make($this->profileService->show(Auth::user()))], 'Profile retrieved successfully');
-    }
-
-    /**
-     * Update the authenticated user's profile.
-     *
-     * @param UpdateRequest $request
-     * @return JsonResponse
-     */
-    public function update(UpdateRequest $request): JsonResponse
-    {
-        $profile = $this->profileService->update(
-            Auth::user(),
-            $request->validated()
-        );
+        $user = $request->user();
+        if (! $user instanceof User) {
+            abort(401);
+        }
 
         return Response::notifyOk(
-            data: ['profile' => ProfileResource::make($profile)],
+            data: ProfileResource::make($this->profileService->show($user)),
+            message: 'Profile retrieved successfully'
+        );
+    }
+
+    public function update(UpdateProfileRequest $request): JsonResponse
+    {
+        $user = $request->user();
+        if (! $user instanceof User) {
+            abort(401);
+        }
+
+        $user = $this->profileService->update($user, $request->validated());
+
+        return Response::notifyOk(
+            data: ProfileResource::make($user),
             message: 'Profile updated successfully'
         );
     }
-}
 
+    public function toggleTfa(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (! $user instanceof User) {
+            abort(401);
+        }
+
+        $user = $this->profileService->toggleTfa($user);
+
+        return Response::notifyOk(
+            data: ProfileResource::make($user),
+            message: $user->tfa
+                ? '2FA etkinleştirildi'
+                : '2FA devre dışı bırakıldı'
+        );
+    }
+}

@@ -10,6 +10,7 @@ class RoleFilters
     {
         return [
             AllowedFilter::partial('name'),
+            AllowedFilter::partial('description'),
         ];
     }
 
@@ -18,7 +19,8 @@ class RoleFilters
         return [
             'id',
             'name',
-            'created_at'
+            'created_at',
+            'updated_at',
         ];
     }
 }

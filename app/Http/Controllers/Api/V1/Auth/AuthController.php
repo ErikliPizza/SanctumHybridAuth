@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Auth;
 
+use App\Enums\AccountStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AuthenticatedUserResource;
 use App\Models\User;
@@ -15,10 +16,10 @@ use Illuminate\Support\Facades\Response;
 
 class AuthController extends Controller
 {
-    private const TWO_FACTOR_TYPE = '2fa';
-    private const TWO_FACTOR_MESSAGE = 'Your 2FA code is: ';
-    private const PASSWORD_RESET_TYPE = 'password_reset';
-    private const PASSWORD_RESET_MESSAGE = 'Your password reset code is: ';
+    private const string TWO_FACTOR_TYPE = '2fa';
+    private const string TWO_FACTOR_MESSAGE = 'Your 2FA code is: ';
+    private const string PASSWORD_RESET_TYPE = 'password_reset';
+    private const string PASSWORD_RESET_MESSAGE = 'Your password reset code is: ';
 
     public function me(): JsonResponse
     {
@@ -37,12 +38,18 @@ class AuthController extends Controller
             return $this->invalidCredentialsResponse();
         }
 
+        if ($user->status !== AccountStatus::ACTIVE) {
+            return $this->userNotActiveResponse();
+        }
+
         // Log in the user
         Auth::login($user, true);
 
         if ($this->isTwoFactorEnabled($user)) {
             return $this->handleTwoFactorAuthentication($request, $user);
         }
+
+        $this->updateLastLogin($user);
 
         $request->session()->regenerate();
         return Response::notifyOk(['user' => AuthenticatedUserResource::make($user)], 'Login successful');
@@ -57,12 +64,16 @@ class AuthController extends Controller
             return $this->invalidCredentialsResponse();
         }
 
+        if ($user->status !== AccountStatus::ACTIVE) {
+            return $this->userNotActiveResponse();
+        }
+
         if ($this->isTwoFactorEnabled($user)) {
             return $this->handleTwoFactorAuthentication($request, $user);
         }
 
         $token = $user->createToken('personal-token')->plainTextToken;
-
+        $this->updateLastLogin($user);
         return Response::notifyOk(['token' => $token], 'Login successful');
     }
 
@@ -124,6 +135,7 @@ class AuthController extends Controller
         // Return a generic response
         return Response::notifyOk([], 'If the account exists, a verification code has been sent.');
     }
+
     public function verifyCodeAndResetPassword(Request $request): JsonResponse
     {
         $request->validate([
@@ -151,7 +163,6 @@ class AuthController extends Controller
         return Response::notifyError('Invalid or expired verification code. If your code is expired, we’ll send you a new one.');
     }
 
-
     // Helper Methods
     private function validateCredentials(Request $request): array
     {
@@ -175,7 +186,7 @@ class AuthController extends Controller
     {
         $this->generateVerificationCode($user, self::TWO_FACTOR_TYPE, self::TWO_FACTOR_MESSAGE);
 
-        if(Auth::user()){
+        if (Auth::user()) {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
@@ -258,5 +269,17 @@ class AuthController extends Controller
     private function invalidCredentialsResponse(): JsonResponse
     {
         return Response::notifyError('The provided credentials do not match our records.');
+    }
+
+    private function userNotActiveResponse(): JsonResponse
+    {
+        return Response::notifyError('Hesabınız aktif değil. Lütfen yöneticinizle iletişime geçin.');
+    }
+
+    private function updateLastLogin(User $user): void
+    {
+        $user->update([
+            'last_login_at' => now(),
+        ]);
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Resources\Json\ResourceCollection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Response;
 use Illuminate\Support\ServiceProvider;
@@ -151,7 +152,9 @@ class ResponseServiceProvider extends ServiceProvider
         }
 
         $resolvedData = $data;
-        if ($data instanceof JsonResource) {
+        if ($data instanceof ResourceCollection) {
+            $resolvedData = $data->response()->getData(true);
+        } elseif ($data instanceof JsonResource) {
             $resolvedData = $data->resolve();
         } elseif ($data instanceof Collection) {
             $resolvedData = $data->toArray();

@@ -2,17 +2,19 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\AccountStatus;
+use App\Traits\HasPermissionOnlyChecks;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
-use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable
 {
-    use HasApiTokens, Notifiable, HasFactory, HasRoles;
-
+    use HasApiTokens, HasFactory, Notifiable;
+    use HasPermissionOnlyChecks;
 
     /**
      * The attributes that are mass assignable.
@@ -20,13 +22,14 @@ class User extends Authenticatable
      * @var array<int, string>
      */
     protected $fillable = [
+        'role_id',
         'name',
+        'phone',
         'email',
         'password',
         'tfa',
-        'phone',
-        'gender',
-        'birth_date',
+        'last_login_at',
+        'status',
     ];
 
     /**
@@ -47,11 +50,10 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
-            'email_verified_at' => 'datetime',
             'password' => 'hashed',
-            'birth_date' => 'date',
             'tfa' => 'boolean',
-            'gender' => 'string',
+            'last_login_at' => 'datetime',
+            'status' => AccountStatus::class,
         ];
     }
 
@@ -60,6 +62,18 @@ class User extends Authenticatable
     public function getGravatarAttribute($size = 80): string
     {
         $hash = md5(strtolower(trim($this->attributes['email'])));
+
         return "https://www.gravatar.com/avatar/$hash?s=$size&d=mp";
+    }
+
+    public function role(): BelongsTo
+    {
+        return $this->belongsTo(Role::class);
+    }
+
+    public function permissions(): BelongsToMany
+    {
+        return $this->belongsToMany(Permission::class, 'user_permissions')
+            ->withTimestamps();
     }
 }

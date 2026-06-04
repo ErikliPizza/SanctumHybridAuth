@@ -1,31 +1,21 @@
 <?php
 
-use App\Http\Controllers\Api\V1\DepartmentController;
-use App\Http\Controllers\Api\V1\PermissionController;
-use App\Http\Controllers\Api\V1\RoleController;
-use App\Http\Controllers\Api\V1\TreatController;
+use App\Http\Controllers\Api\V1\TestController;
 use Illuminate\Support\Facades\Route;
 
 Route::group([], function () {
+    // Public health check endpoint for testing server deployment
+    Route::get('health-check', [TestController::class, 'healthCheck']);
 
-    // Authentication routes
-    require __DIR__ . '/api/v1/auth.php';
-    require __DIR__ . '/api/v1/profile.php';
+    require __DIR__.'/api/v1/auth.php';
 
     Route::middleware(['auth:sanctum'])->group(function () {
-        Route::get('treats', [TreatController::class, 'getTreats'])->middleware(['can:view treats']);
-        Route::apiResource('departments', DepartmentController::class);
-
-        Route::apiResource('roles', RoleController::class);
-
-        Route::prefix('roles/{role}')->group(function () {
-            Route::post('/permissions', [RoleController::class, 'attach']);
-            Route::delete('/permissions/{permission}', [RoleController::class, 'detach']);
-        });
-
-        Route::apiResource('permissions', PermissionController::class);
+        require __DIR__.'/api/v1/roles.php';
+        require __DIR__.'/api/v1/permissions.php';
+        require __DIR__.'/api/v1/users.php';
+        require __DIR__.'/api/v1/profile.php';
+        require __DIR__.'/api/v1/cities.php';
+        require __DIR__.'/api/v1/districts.php';
     });
-
-
 
 })->middleware(['api']);

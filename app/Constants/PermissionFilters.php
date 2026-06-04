@@ -10,6 +10,9 @@ class PermissionFilters
     {
         return [
             AllowedFilter::partial('name'),
+            AllowedFilter::partial('description'),
+            AllowedFilter::partial('action'),
+            AllowedFilter::exact('role_id'),
         ];
     }
 
@@ -18,7 +21,10 @@ class PermissionFilters
         return [
             'id',
             'name',
-            'created_at'
+            'action',
+            'role_id',
+            'created_at',
+            'updated_at',
         ];
     }
 }

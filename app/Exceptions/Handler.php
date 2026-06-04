@@ -8,6 +8,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Throwable;
 
@@ -57,15 +58,20 @@ class Handler extends ExceptionHandler
         $exceptions->render(function (ValidationException $e, Request $request) {
             if ($request->is('api/*') || $request->expectsJson()) {
                 $errors = $e->errors();
-                // Extract the first error message as the main message
                 $firstError = collect($errors)->flatten()->first();
                 $message = $firstError ?? 'Validation failed';
 
-                return response()->notifyError(
+                $response = response()->notifyError(
                     message: $message,
                     errors: $errors,
                     status: $e->status
                 );
+
+                if ($request->isAttemptingPrecognition()) {
+                    $response->headers->set('Precognition', 'true');
+                }
+
+                return $response;
             }
         });
 
@@ -97,6 +103,28 @@ class Handler extends ExceptionHandler
                     errors: ['You need to be logged in to perform this action.'],
                     status: 401
                 );
+            }
+        });
+
+        // HttpException handler — preserves status code and headers from abort() calls
+        $exceptions->render(function (HttpException $e, Request $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                $status = $e->getStatusCode();
+                $headers = $e->getHeaders();
+
+                if ($request->isAttemptingPrecognition()) {
+                    $headers['Precognition'] = 'true';
+                }
+
+                if ($status < 400) {
+                    return response()->noContent($status, $headers);
+                }
+
+                return response()->notifyError(
+                    message: $e->getMessage() ?: 'Error',
+                    errors: [config('app.debug') ? $e->getMessage() : 'An unexpected error occurred.'],
+                    status: $status
+                )->withHeaders($headers);
             }
         });
 

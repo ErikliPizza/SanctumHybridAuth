@@ -2,34 +2,27 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
 use Illuminate\Database\Seeder;
 
+/**
+ * Seeds the core dataset for manual testing.
+ *
+ * Run with `php artisan migrate:fresh --seed`.
+ */
 class DatabaseSeeder extends Seeder
 {
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-
-        User::factory()->create([
-            'name' => 'Personal',
-            'email' => 'personal@example.com',
-        ]);
-
-        User::factory()->create([
-            'name' => 'Admin',
-            'email' => 'admin@example.com',
-        ]);
-
         $this->call([
-            RolesAndPermissionsSeeder::class,
-            TreatsTableSeeder::class,
-            DepartmentSeeder::class,
-        ]);
+            // Identity scaffolding — must run before any user is seeded.
+            PermissionsSeeder::class,
 
-        // Assign admin role to admin user
-        User::where('email', 'admin@example.com')->first()->assignRole('admin');
+            // Reference data with no FK dependencies.
+            CitiesSeeder::class,
+            DistrictsSeeder::class,
+
+            // Demo users.
+            UsersSeeder::class,
+        ]);
     }
 }

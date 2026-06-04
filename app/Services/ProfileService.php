@@ -3,38 +3,41 @@
 namespace App\Services;
 
 use App\Models\User;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Arr;
 
-class ProfileService extends BaseService
+class ProfileService
 {
     /**
-     * Get the authenticated user's profile.
-     *
-     * @param User $user
-     * @return User
+     * Fields that live on the User model itself.
      */
+    private const array USER_FIELDS = ['name', 'email', 'phone', 'password'];
+
     public function show(User $user): User
     {
-        return $user;
+        return $user->loadMissing([
+            'role',
+            'permissions',
+        ]);
     }
 
-    /**
-     * Update the authenticated user's profile.
-     *
-     * @param User $user
-     * @param array $data
-     * @return User
-     */
-    public function update(User $user, array $data): Model
+    public function toggleTfa(User $user): User
     {
-        // Handle password separately if provided
-        if (isset($data['password'])) {
-            $data['password'] = Hash::make($data['password']);
+        $user->update(['tfa' => ! $user->tfa]);
+
+        return $this->show($user->refresh());
+    }
+
+    public function update(User $user, array $data): User
+    {
+        $userData = Arr::only($data, self::USER_FIELDS);
+        if (empty($userData['password'] ?? null)) {
+            unset($userData['password']);
         }
 
-        // Update the user with validated data
-        return $this->updateModel($user, $data);
+        if (! empty($userData)) {
+            $user->update($userData);
+        }
+
+        return $this->show($user->refresh());
     }
 }
-

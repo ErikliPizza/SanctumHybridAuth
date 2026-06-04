@@ -1,6 +1,5 @@
 <?php
 
-
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
@@ -13,9 +12,9 @@ class RoleResource extends JsonResource
         return [
             'id' => $this->id,
             'name' => $this->name,
-            'guard_name' => $this->guard_name,
-            'permissions_count' => $this->whenCounted('permissions'),
+            'description' => $this->description,
             'permissions' => PermissionResource::collection($this->whenLoaded('permissions')),
+            'users' => UserResource::collection($this->whenLoaded('users')),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

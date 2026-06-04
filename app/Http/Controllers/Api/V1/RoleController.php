@@ -2,100 +2,71 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Http\Controllers\Controller;
-use App\Http\Requests\Role\AttachPermissionRequest;
-use App\Http\Requests\Role\StoreRequest;
-use App\Http\Requests\Role\UpdateRequest;
-use App\Http\Resources\RoleResource;
-use App\Services\RoleService;
 use App\Constants\RoleFilters;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Role\StoreRoleRequest;
+use App\Http\Requests\Role\UpdateRoleRequest;
+use App\Http\Resources\RoleResource;
+use App\Models\Role;
+use App\Services\RoleService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Response;
+use Spatie\QueryBuilder\QueryBuilder;
 
 class RoleController extends Controller
 {
-    /**
-     * Create a new controller instance.
-     */
     public function __construct(
         protected RoleService $roleService
-    ) {
-    }
+    ) {}
 
     public function index(Request $request): JsonResponse
     {
-        return $this->roleService->getPaginatedRoles(
-            request: $request,
-            allowedFilters: RoleFilters::getAllowedFilters(),
-            allowedSorts: RoleFilters::getAllowedSorts(),
-            resourceClass: RoleResource::class
+        return Response::notifyOk(
+            RoleResource::collection(QueryBuilder::for(Role::class)
+                ->allowedFilters(RoleFilters::getAllowedFilters())
+                ->allowedSorts(RoleFilters::getAllowedSorts())
+                ->allowedIncludes(['permissions', 'users'])
+                ->jsonPaginate()
+            )
         );
     }
 
-    public function show(int $roleId): JsonResponse
+    public function show(Role $role): JsonResponse
     {
-        $role = $this->roleService->show($roleId);
-
-        return Response::ok(
-            data: ['role' => RoleResource::make($role)]
+        return Response::notifyOk(
+            data: RoleResource::make($role),
+            message: 'Role retrieved successfully'
         );
     }
 
-    public function store(StoreRequest $request): JsonResponse
+    public function store(StoreRoleRequest $request): JsonResponse
     {
-        $data = $request->validated();
-        $role = $this->roleService->create($data);
+        $role = $this->roleService->create($request->validated());
 
         return Response::notifyOk(
-            data: ['role' => RoleResource::make($role)],
-            message: 'Role created successfully.'
+            data: RoleResource::make($role),
+            message: 'Role created successfully',
+            status: 201
         );
     }
 
-    public function update(UpdateRequest $request, int $roleId): JsonResponse
+    public function update(UpdateRoleRequest $request, Role $role): JsonResponse
     {
-        $data = $request->validated();
-        $role = $this->roleService->update($roleId, $data);
+        $role = $this->roleService->update($role, $request->validated());
 
         return Response::notifyOk(
-            data: ['role' => RoleResource::make($role)],
-            message: 'Role updated successfully.'
+            data: RoleResource::make($role),
+            message: 'Role updated successfully'
         );
     }
 
-    public function destroy(int $id): JsonResponse
+    public function destroy(Role $role): JsonResponse
     {
-        $this->roleService->destroy($id);
+        $this->roleService->delete($role);
 
         return Response::notifyOk(
-            message: 'Role deleted successfully.'
-        );
-    }
-
-    public function attach(AttachPermissionRequest $request, int $roleId): JsonResponse
-    {
-        $data = $request->validated();
-
-        $this->roleService->attachPermission(
-            roleId: $roleId,
-            permissionId: $data['permissionId']
-        );
-
-        return Response::notifyOk(
-            message: 'Permission attached successfully.'
-        );
-    }
-
-    public function detach(int $roleId, int $permissionId): JsonResponse
-    {
-        $this->roleService->detachPermission(
-            roleId: $roleId,
-            permissionId: $permissionId
-        );
-
-        return Response::notifyOk(
-            message: 'Permission detached successfully.'
+            message: 'Role deleted successfully'
         );
     }
 }

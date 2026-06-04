@@ -2,59 +2,36 @@
 
 namespace App\Services;
 
-use App\Helpers\PaginationHelper;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
-use Spatie\Permission\Models\Permission;
+use App\Models\Permission;
+use App\Models\User;
 
-class PermissionService extends BaseService
+class PermissionService
 {
-    public function index(
-        Request $request,
-        array   $allowedFilters,
-        array   $allowedSorts,
-        string  $resourceClass
-    ): JsonResponse
+    public function create(array $data): Permission
     {
-        return PaginationHelper::paginateCollection(
-            request: $request,
-            modelClass: Permission::query(),
-            allowedFilters: $allowedFilters,
-            allowedSorts: $allowedSorts,
-            resourceClass: $resourceClass,
-            message: 'Permissions retrieved successfully.',
-        );
+        $permission = Permission::query()->create($data);
+
+        return $permission->load('role');
     }
 
-    public function create(array $data): Model
+    public function update(Permission $permission, array $data): Permission
     {
-        return Permission::create([
-            'name' => $data['name'],
-            'guard_name' => $data['guard_name'] ?? 'web',
-            'description' => $data['description'] ?? null,
-        ]);
+        $nameChanged = array_key_exists('name', $data) && $data['name'] !== $permission->name;
+
+        $permission->update($data);
+        $permission->refresh();
+
+        if ($nameChanged) {
+            $permission->users->each(fn (User $user) => $user->forgetPermissionCache());
+        }
+
+        return $permission->load('role');
     }
 
-    public function show(int $permissionId): Model
+    public function delete(Permission $permission): void
     {
-        return $this->findModelOrFail(Permission::class, $permissionId);
-    }
-
-    public function update(int $permissionId, array $data): Model
-    {
-        $permission = $this->findModelOrFail(Permission::class, $permissionId);
-
-        return $this->updateModel($permission, [
-            'name' => $data['name'],
-            'description' => $data['description'] ?? null,
-        ]);
-    }
-
-    public function destroy(int $permissionId): bool
-    {
-        $permission = $this->findModelOrFail(Permission::class, $permissionId);
-
-        return $permission->delete();
+        $users = $permission->users()->get();
+        $permission->delete();
+        $users->each(fn (User $user) => $user->forgetPermissionCache());
     }
 }

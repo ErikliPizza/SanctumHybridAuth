@@ -7,11 +7,6 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class AuthenticatedUserResource extends JsonResource
 {
-    /**
-     * Transform the resource into an array.
-     *
-     * @return array<string, mixed>
-     */
     public function toArray(Request $request): array
     {
         return [
@@ -20,9 +15,7 @@ class AuthenticatedUserResource extends JsonResource
             'email' => $this->email,
             'gravatar' => $this->gravatar,
             'tfa' => $this->tfa,
-            'roles' => $this->getRoleNames(),
-            'permissions' => $this->getPermissionsViaRoles()->pluck('name'),
+            'permissions' => $this->permissions->pluck('name'),
         ];
     }
 }
-

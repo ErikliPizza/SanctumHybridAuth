@@ -2,70 +2,71 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Http\Controllers\Controller;
-use App\Http\Requests\Permission\StoreRequest;
-use App\Http\Requests\Permission\UpdateRequest;
-use App\Http\Resources\PermissionResource;
-use App\Services\PermissionService;
 use App\Constants\PermissionFilters;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Permission\StorePermissionRequest;
+use App\Http\Requests\Permission\UpdatePermissionRequest;
+use App\Http\Resources\PermissionResource;
+use App\Models\Permission;
+use App\Services\PermissionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Response;
+use Spatie\QueryBuilder\QueryBuilder;
 
 class PermissionController extends Controller
 {
-    /**
-     * Create a new controller instance.
-     */
     public function __construct(
         protected PermissionService $permissionService
-    ) {
-    }
+    ) {}
 
     public function index(Request $request): JsonResponse
     {
-        return $this->permissionService->index(
-            request: $request,
-            allowedFilters: PermissionFilters::getAllowedFilters(),
-            allowedSorts: PermissionFilters::getAllowedSorts(),
-            resourceClass: PermissionResource::class
+        return Response::notifyOk(
+            PermissionResource::collection(QueryBuilder::for(Permission::class)
+                ->allowedFilters(PermissionFilters::getAllowedFilters())
+                ->allowedSorts(PermissionFilters::getAllowedSorts())
+                ->allowedIncludes(['role', 'users'])
+                ->jsonPaginate()
+            )
         );
     }
 
-    public function show(int $permissionId): JsonResponse
+    public function show(Permission $permission): JsonResponse
     {
-        return Response::ok(['permission' => PermissionResource::make($this->permissionService->show($permissionId))], 'Permission retrieved successfully.');
+        return Response::notifyOk(
+            data: PermissionResource::make($permission->loadMissing('role')),
+            message: 'Permission retrieved successfully'
+        );
     }
 
-    public function store(StoreRequest $request): JsonResponse
+    public function store(StorePermissionRequest $request): JsonResponse
     {
         $permission = $this->permissionService->create($request->validated());
 
         return Response::notifyOk(
-            data: ['permission' => PermissionResource::make($permission)],
-            message: 'Permission created successfully.'
+            data: PermissionResource::make($permission),
+            message: 'Permission created successfully',
+            status: 201
         );
     }
 
-    public function update(UpdateRequest $request, int $permissionId): JsonResponse
+    public function update(UpdatePermissionRequest $request, Permission $permission): JsonResponse
     {
-        $permission = $this->permissionService->update(
-            $permissionId,
-            $request->validated()
-        );
+        $permission = $this->permissionService->update($permission, $request->validated());
 
         return Response::notifyOk(
-            data: ['permission' => PermissionResource::make($permission)],
-            message: 'Permission updated successfully.'
+            data: PermissionResource::make($permission),
+            message: 'Permission updated successfully'
         );
     }
 
-    public function destroy(int $id): JsonResponse
+    public function destroy(Permission $permission): JsonResponse
     {
-        $this->permissionService->destroy($id);
+        $this->permissionService->delete($permission);
 
         return Response::notifyOk(
-            message: 'Permission deleted successfully.'
+            message: 'Permission deleted successfully'
         );
     }
 }

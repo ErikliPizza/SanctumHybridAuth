@@ -5,6 +5,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Notification;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Support\Facades\Log;
 
 class VerificationCodeNotification extends Notification implements ShouldQueue
 {
@@ -37,14 +38,20 @@ class VerificationCodeNotification extends Notification implements ShouldQueue
      * Get the mail representation of the notification.
      *
      * @param mixed $notifiable
-     * @return MailMessage
+     * @return MailMessage|null
      */
-    public function toMail(mixed $notifiable): MailMessage
+    public function toMail(mixed $notifiable): ?MailMessage
     {
-        return (new MailMessage)
+        if (config('app.env') !== 'production') {
+            Log::info('Code for ' . $notifiable->email . ' is: ' . $this->message);
+        } else {
+            return (new MailMessage)
             ->subject('Your Verification Code')
             ->line($this->message)
             ->line('This code is valid for a limited time.')
             ->line('If you did not request, please ignore this email.');
+        }
+
+        return null;
     }
 }
